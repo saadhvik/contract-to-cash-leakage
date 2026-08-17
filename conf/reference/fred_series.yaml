@@ -1,0 +1,7 @@
+series:
+  - id: CPIAUCSL
+    description: "CPI for All Urban Consumers, All Items"
+  - id: PPIACO
+    description: "Producer Price Index, All Commodities"
+  - id: ECIWAG
+    description: "Employment Cost Index, Wages and Salaries"

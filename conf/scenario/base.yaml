@@ -1,0 +1,12 @@
+root_seed: 20260817
+portfolio:
+  master_agreements: 510
+  subscriptions_per_master: 8.2
+  business_units: 6
+  currencies: [USD, EUR, GBP]
+period:
+  start: "2023-01-01"
+  end: "2026-06-30"
+revenue:
+  total_usd: 2_170_000_000
+  annualized_usd: 620_000_000

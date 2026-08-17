@@ -1,0 +1,17 @@
+sectors:
+  - code: TECH
+    description: "Enterprise software / SaaS"
+  - code: FIN
+    description: "Financial services"
+  - code: HLTH
+    description: "Healthcare"
+  - code: RETL
+    description: "Retail"
+  - code: MFG
+    description: "Manufacturing"
+  - code: ENRG
+    description: "Energy"
+  - code: TELCO
+    description: "Telecommunications"
+  - code: MEDIA
+    description: "Media"

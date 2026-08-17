@@ -6,3 +6,4 @@ data/bronze/
 reports/*.html
 .pytest_cache/
 *.egg-info/
+.worktrees/

@@ -122,6 +122,10 @@ def main() -> None:
     gen = sub.add_parser("generate")
     gen.add_argument("--scenario", default="conf/scenario/base.yaml")
     gen.add_argument("--out", default="data/bronze")
+    cert = sub.add_parser("certify")
+    cert.add_argument("--scenario", default="conf/scenario/base.yaml")
+    cert.add_argument("--out", default="data/bronze")
+    cert.add_argument("--report", default="reports/phase1_ground_truth_certification.html")
     args = parser.parse_args()
 
     if args.command == "generate":
@@ -131,6 +135,15 @@ def main() -> None:
         print(f"Ground-truth events: {len(result['ground_truth_events'])}")
         if result["collisions"]:
             print(f"WARNING: {len(result['collisions'])} unintended injection collisions")
+    elif args.command == "certify":
+        from c2c.certify import run_certify
+        from c2c.report import render_certification_report
+        cfg = OmegaConf.load(args.scenario)
+        result = run_certify(cfg, bronze_dir=Path(args.out))
+        render_certification_report(result, Path(args.report))
+        print(f"Certification report written to {args.report}")
+        if not result["all_gates_passed"]:
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":

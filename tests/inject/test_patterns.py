@@ -55,7 +55,12 @@ def test_p03_sla_credit_injector_only_targets_credit_lines():
 
 def test_p04_payment_terms_injector_is_invoice_level():
     injector = PaymentTermsInjector()
-    mutated, events = injector.run(_lines(), np.random.default_rng(4))
+    lines = _lines()
+    # Verify eligible() correctly selects first row of each distinct invoice
+    eligible_count = injector.eligible(lines).sum()
+    distinct_invoices = lines["invoice_id"].n_unique()
+    assert eligible_count == distinct_invoices, f"Expected {distinct_invoices} eligible rows (one per distinct invoice), got {eligible_count}"
+    mutated, events = injector.run(lines, np.random.default_rng(4))
     assert all(e.pattern_code == PatternCode.P04_PAYMENT_TERMS for e in events)
     assert all(e.invoice_id is not None for e in events)
 

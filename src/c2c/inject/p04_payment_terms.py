@@ -10,7 +10,7 @@ class PaymentTermsInjector(LeakageInjector):
     systematic_share = 0.70
 
     def eligible(self, df: pl.DataFrame) -> pl.Series:
-        invoice_first = ~df["invoice_id"].is_duplicated() if "invoice_id" in df.columns else pl.Series([True] * df.height)
+        invoice_first = df["invoice_id"].is_first_distinct() if "invoice_id" in df.columns else pl.Series([True] * df.height)
         return invoice_first
 
     def apply(self, df, idx, rng):

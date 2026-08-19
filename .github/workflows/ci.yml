@@ -8,5 +8,5 @@ jobs:
       - uses: astral-sh/setup-uv@v3
       - run: uv sync --extra dev
       - run: uv run pytest -v
-      - name: Certify (small scenario, no network — uses cached/fixture reference data)
+      - name: Certify (full-scale scenario — requires network access to huggingface.co for CUAD data; may be slow)
         run: uv run python -m c2c.cli certify --scenario conf/scenario/base.yaml

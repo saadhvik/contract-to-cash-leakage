@@ -20,6 +20,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "lightgbm>=4.5",
     "jinja2>=3.1",
+    "scikit-learn>=1.5",
 ]
 
 [project.optional-dependencies]

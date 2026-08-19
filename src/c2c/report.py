@@ -1,11 +1,11 @@
 from pathlib import Path
-from jinja2 import Environment, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader
 
 
 def render_certification_report(gate_results: dict, output_path: Path) -> None:
     env = Environment(
         loader=FileSystemLoader(str(Path(__file__).parent / "templates")),
-        autoescape=select_autoescape(["html"]),
+        autoescape=True,
     )
     template = env.get_template("certification_report.html.j2")
     html = template.render(**gate_results)

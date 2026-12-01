@@ -42,6 +42,31 @@ def test_injector_run_hits_target_rate_within_tolerance():
     assert 450 <= len(events) <= 550  # target 50%, tolerance for the fake's simplicity
 
 
+class _InvoiceLevelInjector(_FakeInjector):
+    """Stands in for P04: invoice-level, so events carry no invoice_line_id."""
+    code = "P98"
+    target_rate = 1.0
+
+    def apply(self, df, idx, rng):
+        _, events = super().apply(df, idx, rng)
+        for e in events:
+            e.invoice_line_id = None
+        return df, events
+
+
+def test_registry_does_not_flag_null_line_ids_as_collisions():
+    df = pl.DataFrame({
+        "invoice_line_id": [f"IL-{i}" for i in range(20)],
+        "net_amount_usd": [100.0] * 20,
+    })
+    registry = InjectorRegistry()
+    registry.register(_InvoiceLevelInjector())
+    _, all_events, collisions = registry.run_all(df, root_seed=42)
+    assert len(all_events) == 20
+    assert all(e.invoice_line_id is None for e in all_events)
+    assert collisions == [], "None invoice_line_id must never count as a collision"
+
+
 def test_registry_tracks_claimed_indices_and_prevents_silent_collision():
     df = pl.DataFrame({
         "invoice_line_id": [f"IL-{i}" for i in range(100)],

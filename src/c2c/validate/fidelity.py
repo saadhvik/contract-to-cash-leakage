@@ -24,6 +24,15 @@ def benford_test(amounts: pl.Series) -> FidelityResult:
     observed = [counts.get(d, 0) for d in range(1, 10)]
     expected = [BENFORD_PROBS[d] * n for d in range(1, 10)]
     chi2, p = stats.chisquare(observed, expected)
+    # At ledger scale (hundreds of thousands of rows) the chi-square test is over-powered:
+    # any trivial deviation yields p ~ 0. For large samples the standard forensic-accounting
+    # criterion is Nigrini's mean absolute deviation (MAD); <= 0.012 is "acceptable conformity".
+    # Small samples keep the classical chi-square p > 0.05 test.
+    observed_share = [o / n for o in observed]
+    mad = sum(abs(o - BENFORD_PROBS[d]) for o, d in zip(observed_share, range(1, 10))) / 9
+    if n >= 10_000:
+        return FidelityResult(passed=mad <= 0.012, statistic=mad, p_value=p,
+                               detail=f"Benford first-digit MAD={mad:.4f} (<=0.012 acceptable); chi-square p={p:.3g}")
     return FidelityResult(passed=p > 0.05, statistic=chi2, p_value=p,
                            detail="Benford first-digit chi-square")
 

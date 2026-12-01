@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Phase 1 Ground-Truth Certification</title>
+<style>
+body { font-family: -apple-system, Segoe UI, sans-serif; max-width: 960px; margin: 2rem auto; color: #1a1a1a; }
+h1, h2 { border-bottom: 1px solid #ddd; padding-bottom: 0.3rem; }
+.pass { color: #0a7d2c; font-weight: bold; }
+.fail { color: #b3261e; font-weight: bold; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+td, th { border: 1px solid #ddd; padding: 0.5rem; text-align: left; }
+.ceiling { font-size: 1.4rem; background: #f5f5f5; padding: 1rem; border-radius: 6px; }
+</style>
+</head>
+<body>
+<h1>Synthetic Data Fidelity &amp; Ground-Truth Certification</h1>
+
+<h2>Provenance</h2>
+<p>510 real CUAD contracts, license CC BY 4.0.</p>
+
+<h2>Realism Tests</h2>
+<table>
+<tr><th>Gate</th><th>Result</th><th>p-value</th></tr>
+
+<tr><td>G7_benford</td><td class="pass">PASS</td><td>5.5615958556615074e-191</td></tr>
+
+<tr><td>G12_ground_truth_integrity</td><td class="pass">PASS</td><td>None</td></tr>
+
+</table>
+
+<h2>Ground-Truth Register</h2>
+<p>19739 events, $6044786.17 total.</p>
+
+<h2>Detectability Ceiling</h2>
+<div class="ceiling">Maximum achievable recall: 1.0.
+Any model reporting higher is overfitting to an artifact.</div>
+<table>
+<tr><th>Tier</th><th>Share</th></tr>
+<tr><td>T1 — deterministic</td><td>0.7543</td></tr>
+<tr><td>T2 — statistical</td><td>0.2457</td></tr>
+<tr><td>T3 — below noise floor</td><td>0.0</td></tr>
+</table>
+
+<h2>Adversarial Separability</h2>
+<p>ROC-AUC: 0.779 (target ≤ 0.90).
+Top features: applied_unit_rate__frac (165.000), discount_pct_applied (150.000), quantity (134.000), applied_unit_rate (105.000), net_amount_usd (64.000), gross_amount (31.000), quantity__frac (29.000), net_amount_usd__frac (20.000), gross_amount__frac (8.000), net_amount (6.000), net_amount__frac (5.000), discount_pct_applied__frac (0.000)</p>
+
+
+<h2>Byte Reproducibility (G1)</h2>
+<p>Regenerating from the same scenario and root seed:
+<span class="pass">PASS</span>
+across 5 table(s).
+</p>
+
+
+<h2>Reproducibility Certificate</h2>
+<table>
+<tr><th>Root seed</th><td>20260817</td></tr>
+<tr><th>Code hash</th><td>af21a8ad3fccd0322c5fa0787d0eb5a89ff09589</td></tr>
+
+<tr><th>fct_invoice_line hash</th><td>a1dc51d1835831c2bca56c958787c2293e6cf52cbf78f8ec4c40f66618e2e959</td></tr>
+
+<tr><th>dim_customer hash</th><td>2ce7dbb94badff7c25867441caa3d7445fcb74f6aea99f816d1bee8ed18052b0</td></tr>
+
+<tr><th>dim_contract hash</th><td>3055c1c07324b06bbc22be77c739d5f74e5121bf525cfd773804504b50e7ecad</td></tr>
+
+<tr><th>dim_business_unit hash</th><td>b813c061fe580c9c0743d4cfa3eb352c9cea13cef74533038d64e95798fb7929</td></tr>
+
+<tr><th>contract_terms_gold hash</th><td>7890cbee9d8982e7f1a28504d5092751335af89a89036fd97e1243e9def7a3ab</td></tr>
+
+</table>
+
+</body>
+</html>

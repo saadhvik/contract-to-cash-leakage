@@ -4,7 +4,10 @@ __pycache__/
 .env
 data/bronze/
 reports/*.html
+!reports/phase1_ground_truth_certification.html
 .pytest_cache/
 *.egg-info/
 .worktrees/
 test_report.html
+
+data/reference/cuad_records.parquet

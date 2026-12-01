@@ -38,14 +38,19 @@ def _load_cuad_records(cache_dir: Path | None = None) -> list[dict]:
 
     from datasets import load_dataset
 
-    ds = load_dataset("theatticusproject/cuad-qa", split="train")
+    # The original CUAD loading script is no longer supported by `datasets`; the
+    # auto-converted parquet branch is equivalent. CUAD's 510 contracts are split
+    # across the train (408) and test (102) splits, so read both.
     seen_titles = set()
     records = []
-    for row in ds:
-        if row["title"] in seen_titles:
-            continue
-        seen_titles.add(row["title"])
-        records.append({"title": row["title"], "context": row["context"]})
+    for split in ("train", "test"):
+        ds = load_dataset("theatticusproject/cuad-qa", split=split,
+                          revision="refs/convert/parquet")
+        for row in ds:
+            if row["title"] in seen_titles:
+                continue
+            seen_titles.add(row["title"])
+            records.append({"title": row["title"], "context": row["context"]})
 
     if cache_file is not None and records:
         cache_file.parent.mkdir(parents=True, exist_ok=True)

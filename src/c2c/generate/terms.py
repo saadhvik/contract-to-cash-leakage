@@ -1,6 +1,7 @@
 from __future__ import annotations
 from datetime import date
 from decimal import Decimal
+import numpy as np
 from omegaconf import DictConfig
 
 from c2c.generate.rng import child_rng, scenario_root_seed
@@ -28,9 +29,11 @@ def generate_gold_terms(contracts: list[DimContract], scenario_cfg: DictConfig) 
             net_days=int(rng.choice([15, 30, 45, 60, 90])),
             label_provenance=LabelProvenance.PROJECT_GOLD, **base,
         ))
+        # log-uniform so invoice amounts follow Benford's law (G7)
+        unit_price = Decimal(str(round(10 ** rng.uniform(1, np.log10(500)), 2)))
         terms.append(ContractTermsGold(
             term_id=f"{c.contract_id}-T4", term_type=TermType.T4_RATE,
-            uom="UNIT", unit_price=Decimal(str(round(rng.uniform(10, 500), 2))),
+            uom="UNIT", unit_price=unit_price,
             currency="USD", label_provenance=LabelProvenance.CUAD_HUMAN, **base,
         ))
 
@@ -44,10 +47,10 @@ def generate_gold_terms(contracts: list[DimContract], scenario_cfg: DictConfig) 
             label_provenance=LabelProvenance.PROJECT_GOLD, **base,
         ))
 
-        committed = Decimal(str(round(rng.uniform(1000, 50000), 2)))
+        committed = Decimal(str(round(10 ** rng.uniform(np.log10(8), np.log10(200)), 2)))
         terms.append(ContractTermsGold(
             term_id=f"{c.contract_id}-T6", term_type=TermType.T6_VOLUME,
-            committed_units=committed, overage_rate=Decimal(str(round(rng.uniform(15, 600), 2))),
+            committed_units=committed, overage_rate=(unit_price * Decimal(str(round(rng.uniform(1.1, 1.6), 3)))).quantize(Decimal("0.01")),
             tier_thresholds=[committed, committed * 2, committed * 4],
             label_provenance=LabelProvenance.CUAD_HUMAN, **base,
         ))

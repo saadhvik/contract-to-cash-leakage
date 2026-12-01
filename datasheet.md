@@ -6,8 +6,11 @@ not exist in any public dataset because leakage labels are commercially, legally
 competitively privileged internal audit data. See Track B in the project spec.
 
 ## Composition
-- Instances: ~317,520 invoice lines, ~5,367,600 usage-day records, ~9,526 ground-truth
-  leakage events, across 510 synthetic-but-CUAD-provenanced contracts.
+- Instances: ~305,600 invoice lines (monthly billing cadence: ~173,900 BASE, ~117,600
+  OVERAGE, ~14,100 SLA_CREDIT), ~5,367,600 usage-day records (generated, not yet
+  persisted), ~19,300 ground-truth leakage events (P01 ~5,560, P02 ~4,100, P03 ~395,
+  P04 ~6,780, P05 ~2,470), across 510 synthetic-but-CUAD-provenanced contracts.
+  Figures are from the base scenario at root seed 20260817.
 - Real components: counterparty names (from CUAD), CPI/PPI/wage escalation indices
   (FRED), sector revenue seasonality (SEC EDGAR), business-day calendars (`holidays`).
 - Synthetic components: all transaction amounts, usage quantities, and the injected

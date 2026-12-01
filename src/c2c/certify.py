@@ -3,9 +3,52 @@ from pathlib import Path
 from collections import Counter
 from omegaconf import DictConfig
 
+import tempfile
+
 from c2c.cli import run_generate
+from c2c.manifest import build_manifest, verify_manifest
 from c2c.validate.fidelity import benford_test, ground_truth_integrity_check
 from c2c.validate.separability import adversarial_separability
+
+
+_SEPARABILITY_FEATURES = [
+    "net_amount_usd", "applied_unit_rate", "gross_amount",
+    "net_amount", "quantity", "discount_pct_applied",
+]
+
+
+def _read_delta_tables(base_dir: Path, names: list[str]) -> dict:
+    import polars as pl
+    from deltalake import DeltaTable
+    tables = {}
+    for name in names:
+        path = base_dir / name
+        if path.exists():
+            tables[name] = pl.from_arrow(DeltaTable(str(path)).to_pyarrow_table())
+    return tables
+
+
+def check_reproducibility(cfg: DictConfig, bronze_dir: Path, manifest: dict) -> dict:
+    """G1: regenerate into a scratch directory and compare table hashes.
+
+    `run_certify` produces the dataset it certifies, so byte-reproducibility was
+    only ever unit-tested and `verify_manifest` was dead code in the shipped
+    path. Both runs are read back from Delta so the comparison is apples to
+    apples (in-memory vs round-tripped frames can differ harmlessly).
+    """
+    names = list(manifest["table_hashes"].keys())
+    with tempfile.TemporaryDirectory() as scratch:
+        run_generate(cfg, out_dir=Path(scratch))
+        second = _read_delta_tables(Path(scratch), names)
+        first = _read_delta_tables(bronze_dir, names)
+        baseline = build_manifest(first, cfg, root_seed=int(cfg.root_seed),
+                                   code_hash="REPRODUCIBILITY_CHECK")
+        mismatches = verify_manifest(baseline, second)
+    return {
+        "passed": not mismatches,
+        "mismatched_tables": mismatches,
+        "tables_compared": names,
+    }
 
 
 def run_certify(cfg: DictConfig, bronze_dir: Path) -> dict:
@@ -22,8 +65,13 @@ def run_certify(cfg: DictConfig, bronze_dir: Path) -> dict:
     )
 
     leaked_ids = {e.invoice_line_id for e in events if e.invoice_line_id}
-    feature_cols = [c for c in ["net_amount_usd", "applied_unit_rate"] if c in lines_df.columns]
+    # G11 must run against the FULL numeric money surface, not a narrow subset.
+    # A narrow subset can accidentally hide arithmetic-residual tells (e.g. a
+    # net_amount_usd/net_amount mismatch left behind by an injector).
+    feature_cols = [c for c in _SEPARABILITY_FEATURES if c in lines_df.columns]
     separability = adversarial_separability(lines_df, leaked_ids, feature_cols=feature_cols)
+
+    reproducibility = check_reproducibility(cfg, bronze_dir, gen_result["manifest"])
 
     tier_counts = Counter(e.detectability_tier.value for e in events)
     total = max(sum(tier_counts.values()), 1)
@@ -46,6 +94,10 @@ def run_certify(cfg: DictConfig, bronze_dir: Path) -> dict:
             "max_recall": round(t1_share + t2_share, 4),
         },
         "separability": {"roc_auc": separability.roc_auc, "top_features": separability.top_features},
+        "reproducibility": reproducibility,
         "manifest": gen_result["manifest"],
-        "all_gates_passed": benford.passed and gt_integrity.passed and separability.roc_auc <= 0.90,
+        "all_gates_passed": bool(
+            benford.passed and gt_integrity.passed
+            and separability.roc_auc <= 0.90 and reproducibility["passed"]
+        ),
     }

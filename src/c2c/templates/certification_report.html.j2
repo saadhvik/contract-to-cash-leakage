@@ -44,6 +44,14 @@ Any model reporting higher is overfitting to an artifact.</div>
 <p>ROC-AUC: {{ '%.3f'|format(separability.roc_auc) }} (target ≤ 0.90).
 Top features: {% for name, imp in separability.top_features %}{{ name }} ({{ '%.3f'|format(imp) }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
 
+{% if reproducibility is defined %}
+<h2>Byte Reproducibility (G1)</h2>
+<p>Regenerating from the same scenario and root seed:
+<span class="{{ 'pass' if reproducibility.passed else 'fail' }}">{{ 'PASS' if reproducibility.passed else 'FAIL' }}</span>
+across {{ reproducibility.tables_compared|length }} table(s).
+{% if reproducibility.mismatched_tables %}Mismatched: {% for t in reproducibility.mismatched_tables %}{{ t }}{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+{% endif %}
+
 <h2>Reproducibility Certificate</h2>
 <table>
 <tr><th>Root seed</th><td>{{ manifest.root_seed }}</td></tr>

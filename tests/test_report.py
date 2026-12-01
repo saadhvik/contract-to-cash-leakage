@@ -12,6 +12,7 @@ def test_render_certification_report_produces_self_contained_html(tmp_path):
         "ground_truth_summary": {"total_events": 9526, "total_dollars": 32_550_000.0},
         "detectability_ceiling": {"T1": 0.65, "T2": 0.28, "T3": 0.07, "max_recall": 0.93},
         "separability": {"roc_auc": 0.71, "top_features": [("net_amount_usd", 0.12)]},
+        "reproducibility": {"passed": True, "mismatched_tables": [], "tables_compared": ["fct_invoice_line"]},
         "manifest": {"root_seed": 20260817, "code_hash": "abc123", "table_hashes": {"fct_invoice_line": "deadbeef"}},
     }
     out_path = tmp_path / "cert.html"
@@ -34,6 +35,7 @@ def test_render_certification_report_escapes_html_injection_in_gate_results(tmp_
         "ground_truth_summary": {"total_events": 9526, "total_dollars": 32_550_000.0},
         "detectability_ceiling": {"T1": 0.65, "T2": 0.28, "T3": 0.07, "max_recall": 0.93},
         "separability": {"roc_auc": 0.71, "top_features": [("<img src=x onerror=alert(2)>", 0.12)]},
+        "reproducibility": {"passed": True, "mismatched_tables": [], "tables_compared": ["fct_invoice_line"]},
         "manifest": {"root_seed": 20260817, "code_hash": "abc123", "table_hashes": {"fct_invoice_line": "deadbeef"}},
     }
     out_path = tmp_path / "cert.html"

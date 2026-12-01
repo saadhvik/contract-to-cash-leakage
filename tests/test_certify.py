@@ -6,7 +6,7 @@ from c2c.certify import run_certify
 def test_run_certify_returns_all_gate_keys(tmp_path, monkeypatch):
     import c2c.generate.portfolio as portfolio_mod
 
-    def fake_cuad_records():
+    def fake_cuad_records(cache_dir=None):
         return [
             {"title": f"Party{i}_Agreement", "context": f"between Party {i} Corp and Counterparty {i} LLC"}
             for i in range(10)
@@ -22,6 +22,8 @@ def test_run_certify_returns_all_gate_keys(tmp_path, monkeypatch):
     })
     result = run_certify(cfg, bronze_dir=tmp_path / "bronze")
     for key in ["provenance", "fidelity", "ground_truth_summary", "detectability_ceiling",
-                 "separability", "manifest"]:
+                 "separability", "reproducibility", "manifest"]:
         assert key in result
     assert isinstance(result["fidelity"]["G7_benford"]["passed"], bool)
+    assert result["reproducibility"]["passed"] is True, result["reproducibility"]
+    assert result["reproducibility"]["mismatched_tables"] == []

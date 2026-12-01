@@ -7,3 +7,4 @@ reports/*.html
 .pytest_cache/
 *.egg-info/
 .worktrees/
+test_report.html

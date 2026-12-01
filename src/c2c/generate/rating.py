@@ -48,6 +48,27 @@ def _tier_lookup(thresholds: list[Decimal], discounts: list[Decimal], ytd_units:
     return applicable
 
 
+def _sla_band_lookup(credit_schedule: list[dict], shortfall_pct: Decimal) -> dict:
+    """Select the most severe SLA band whose threshold the shortfall meets.
+
+    Each band may declare `shortfall_threshold_pct`; where it is absent the
+    band's own `credit_pct` is used as the threshold proxy (schedules order
+    severity by credit size). Bands are evaluated ascending, so a shortfall
+    below every threshold falls back to the least severe band -- previously
+    this loop unconditionally selected the LAST band (see Ruling 3).
+    """
+    banded: list[tuple[Decimal, dict]] = []
+    for band in credit_schedule:
+        threshold = band.get("shortfall_threshold_pct", band.get("credit_pct", 0))
+        banded.append((Decimal(str(threshold)), band))
+    banded.sort(key=lambda pair: pair[0])
+    chosen = banded[0][1]
+    for threshold, band in banded:
+        if shortfall_pct >= threshold:
+            chosen = band
+    return chosen
+
+
 def rate_period(
     terms_by_type: dict,
     usage_month_units: Decimal,
@@ -108,10 +129,7 @@ def rate_period(
 
     gross_so_far = sum((l.gross_amount for l in lines), Decimal("0"))
     for breach in sla_breaches:
-        band = t8.credit_schedule[0]
-        for candidate in t8.credit_schedule:
-            if Decimal(str(breach["shortfall_pct"])) >= Decimal("0.0"):
-                band = candidate
+        band = _sla_band_lookup(t8.credit_schedule, Decimal(str(breach["shortfall_pct"])))
         credit_pct = min(Decimal(str(band["credit_pct"])), t8.credit_cap_pct)
         credit_amount = _round_money(gross_so_far * credit_pct)
         idx += 1

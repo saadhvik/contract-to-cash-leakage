@@ -3,14 +3,14 @@ from datetime import date
 from decimal import Decimal
 from omegaconf import DictConfig
 
-from c2c.generate.rng import child_rng
+from c2c.generate.rng import child_rng, scenario_root_seed
 from c2c.contracts.models import DimContract, ContractTermsGold, TermType, LabelProvenance
 
 _INDEX_CODES = ["FIXED", "CPIAUCSL", "PPIACO", "ECIWAG"]
 
 
 def generate_gold_terms(contracts: list[DimContract], scenario_cfg: DictConfig) -> list[ContractTermsGold]:
-    rng = child_rng("terms")
+    rng = child_rng("terms", root_seed=scenario_root_seed(scenario_cfg))
     terms: list[ContractTermsGold] = []
     for c in contracts:
         base = dict(contract_id=c.contract_id, valid_from=c.effective_date, valid_to=None)
@@ -63,10 +63,13 @@ def generate_gold_terms(contracts: list[DimContract], scenario_cfg: DictConfig) 
 
         terms.append(ContractTermsGold(
             term_id=f"{c.contract_id}-T8", term_type=TermType.T8_SLA,
+            # shortfall_threshold_pct makes the band a real severity tier that
+            # rate_period can look up against a breach's measured shortfall,
+            # rather than an unordered list where the last entry always won.
             credit_schedule=[
-                {"breach_band": "MINOR", "credit_pct": 0.02},
-                {"breach_band": "MAJOR", "credit_pct": 0.05},
-                {"breach_band": "CRITICAL", "credit_pct": 0.10},
+                {"breach_band": "MINOR", "credit_pct": 0.02, "shortfall_threshold_pct": 0.0},
+                {"breach_band": "MAJOR", "credit_pct": 0.05, "shortfall_threshold_pct": 0.05},
+                {"breach_band": "CRITICAL", "credit_pct": 0.10, "shortfall_threshold_pct": 0.10},
             ],
             credit_cap_pct=Decimal("0.20"),
             label_provenance=LabelProvenance.PROJECT_GOLD, **base,

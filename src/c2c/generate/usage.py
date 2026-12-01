@@ -4,7 +4,7 @@ from decimal import Decimal
 import polars as pl
 from omegaconf import DictConfig
 
-from c2c.generate.rng import child_rng
+from c2c.generate.rng import child_rng, scenario_root_seed
 from c2c.reference.calendars import is_business_day
 from c2c.contracts.models import ContractTermsGold, TermType
 
@@ -16,7 +16,7 @@ def generate_usage(
     start: date,
     end: date,
 ) -> pl.DataFrame:
-    rng = child_rng("usage")
+    rng = child_rng("usage", root_seed=scenario_root_seed(scenario_cfg))
     committed_by_contract = {
         t.contract_id: float(t.committed_units)
         for t in terms if t.term_type == TermType.T6_VOLUME and t.committed_units is not None

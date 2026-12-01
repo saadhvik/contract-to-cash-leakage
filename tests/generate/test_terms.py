@@ -47,3 +47,20 @@ def test_generate_gold_terms_discount_tiers_monotone():
         assert list(t.tier_thresholds) == sorted(t.tier_thresholds)
         assert list(t.discount_pct) == sorted(t.discount_pct)
         assert max(t.discount_pct) <= t.max_discount_pct
+
+
+def test_root_seed_controls_clean_world_generation():
+    # Regression: terms.py ignored cfg.root_seed and always used the module
+    # default, so scenario-level reseeding silently had no effect.
+    base = OmegaConf.load("conf/scenario/base.yaml")
+    cfg_a = OmegaConf.merge(base, {"root_seed": 1})
+    cfg_b = OmegaConf.merge(base, {"root_seed": 2})
+    contracts = _sample_contracts(10)
+    rates_a = [t.unit_price for t in generate_gold_terms(contracts, cfg_a)
+               if t.term_type == TermType.T4_RATE]
+    rates_b = [t.unit_price for t in generate_gold_terms(contracts, cfg_b)
+               if t.term_type == TermType.T4_RATE]
+    assert rates_a != rates_b, "root_seed had no effect on generated terms"
+    # ...and the same seed still reproduces exactly.
+    assert rates_a == [t.unit_price for t in generate_gold_terms(contracts, cfg_a)
+                        if t.term_type == TermType.T4_RATE]

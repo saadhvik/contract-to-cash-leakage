@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import polars as pl
 from omegaconf import DictConfig
 
-from c2c.generate.rng import child_rng
+from c2c.generate.rng import child_rng, scenario_root_seed
 from c2c.contracts.models import DimCustomer, DimContract, DimBusinessUnit
 
 _PARTY_PATTERN = re.compile(r"between (.+?) and (.+?)(?:[\.\n]|$)", re.IGNORECASE)
@@ -23,7 +23,19 @@ _SECTORS = ["TECH", "FIN", "HLTH", "RETL", "MFG", "ENRG", "TELCO", "MEDIA"]
 _COUNTRIES_BY_CURRENCY = {"USD": "US", "EUR": "DE", "GBP": "GB"}
 
 
-def _load_cuad_records() -> list[dict]:
+CUAD_CACHE_FILENAME = "cuad_records.parquet"
+
+
+def _load_cuad_records(cache_dir: Path | None = None) -> list[dict]:
+    """Load deduplicated CUAD records, caching them under `cache_dir`.
+
+    Mirrors the cache-first pattern in `c2c.reference.fred.fetch_fred_series`:
+    the HuggingFace download happens once, then every later call reads parquet.
+    """
+    cache_file = Path(cache_dir) / CUAD_CACHE_FILENAME if cache_dir else None
+    if cache_file is not None and cache_file.exists():
+        return pl.read_parquet(cache_file).to_dicts()
+
     from datasets import load_dataset
 
     ds = load_dataset("theatticusproject/cuad-qa", split="train")
@@ -34,17 +46,29 @@ def _load_cuad_records() -> list[dict]:
             continue
         seen_titles.add(row["title"])
         records.append({"title": row["title"], "context": row["context"]})
+
+    if cache_file is not None and records:
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        pl.DataFrame(records).write_parquet(cache_file)
     return records
 
 
 def extract_cuad_party_names(records: list[dict]) -> list[str]:
-    names = []
+    """Return exactly TWO names per record, in record order.
+
+    The fixed stride matters: `build_portfolio` reads `party_names[i * 2]` for
+    record `i`. Appending only one entry for a non-matching record would shift
+    every later customer's name off its own contract's `cuad_source_file`,
+    silently mis-attributing CUAD provenance.
+    """
+    names: list[str] = []
     for r in records:
         match = _PARTY_PATTERN.search(r["context"])
         if match:
             names.extend([match.group(1).strip(), match.group(2).strip()])
         else:
-            names.append(r["title"].replace("_", " ").replace("-", " "))
+            fallback = r["title"].replace("_", " ").replace("-", " ")
+            names.extend([fallback, fallback])
     return names
 
 
@@ -57,8 +81,8 @@ class PortfolioResult:
 
 
 def build_portfolio(scenario_cfg: DictConfig, cache_dir: Path) -> PortfolioResult:
-    rng = child_rng("portfolio")
-    records = _load_cuad_records()[: scenario_cfg.portfolio.master_agreements]
+    rng = child_rng("portfolio", root_seed=scenario_root_seed(scenario_cfg))
+    records = _load_cuad_records(cache_dir)[: scenario_cfg.portfolio.master_agreements]
     party_names = extract_cuad_party_names(records)
 
     business_units = [DimBusinessUnit(business_unit_id=bid, business_unit_name=name, region=region)

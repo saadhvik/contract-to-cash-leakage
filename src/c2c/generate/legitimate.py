@@ -2,7 +2,7 @@ from __future__ import annotations
 import polars as pl
 from omegaconf import DictConfig
 
-from c2c.generate.rng import child_rng
+from c2c.generate.rng import child_rng, scenario_root_seed
 
 _DEVIATION_RATES = {
     "PRORATION": 0.06,
@@ -14,7 +14,7 @@ _DEVIATION_RATES = {
 
 
 def apply_legitimate_deviations(lines: pl.DataFrame, scenario_cfg: DictConfig) -> pl.DataFrame:
-    rng = child_rng("legitimate_deviations")
+    rng = child_rng("legitimate_deviations", root_seed=scenario_root_seed(scenario_cfg))
     n = lines.height
     deviation_type = [None] * n
     approval_ref = lines["approval_ref"].to_list()
